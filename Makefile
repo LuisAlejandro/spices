@@ -2,6 +2,7 @@
 # -*- makefile -*-
 
 SHELL = bash -e
+export BASH_ENV := $(HOME)/.bash_env
 img_hash = $(shell docker images -q luisalejandro/spices:latest)
 exec_on_docker = docker compose \
 	-p spices -f docker-compose.yml exec \
@@ -10,6 +11,8 @@ exec_on_docker = docker compose \
 # Release configuration
 VERSION_TYPE ?= patch
 APP_NAME ?= spices
+PROJECT_NAME ?= spices
+all_ps_hashes = $(shell docker ps -q)
 
 define BROWSER_PYSCRIPT
 import os, webbrowser, sys
@@ -28,13 +31,15 @@ help:
 	@echo "clean-build - remove build artifacts"
 	@echo "clean-pyc - remove Python file artifacts"
 	@echo "clean-test - remove test and coverage artifacts"
-	@echo "lint - check style with flake8"
-	@echo "test - run tests quickly with the default Python"
+	@echo "lint - check style (Ruff, pydocstyle, bandit, Pyright via tox)"
+	@echo "format - apply Python formatting (Ruff via tox)"
+	@echo "lint-and-format - run format then lint via tox"
+	@echo "test - run tests with coverage"
 	@echo "test-all - run tests on every Python version with tox"
 	@echo "coverage - check code coverage quickly with the default Python"
 	@echo "docs - generate Sphinx HTML documentation, including API docs"
-	@echo "release - package and upload a release"
-	@echo "dist - package"
+	@echo "release - cut a versioned release via scripts/release.sh"
+	@echo "build - build PyPI sdist/wheel packages"
 	@echo "install - install the package to the active Python's site-packages"
 
 clean: clean-build clean-pyc clean-test clean-docs
@@ -61,10 +66,17 @@ clean-docs:
 	rm -fr docs/_build
 
 lint: start
-	@$(exec_on_docker) flake8 spices
+	@$(exec_on_docker) tox -e lint
+
+format: start
+	@$(exec_on_docker) tox -e format
+
+lint-and-format: start
+	@$(exec_on_docker) tox -e format
+	@$(exec_on_docker) tox -e lint
 
 test: start
-	@$(exec_on_docker) python3 -m unittest -v -f
+	@$(exec_on_docker) tox -e coverage
 
 test-all: start
 	@$(exec_on_docker) tox
@@ -83,28 +95,16 @@ docs:
 servedocs: docs start
 	@$(exec_on_docker) watchmedo shell-command -p '*.rst' -c 'make -C docs html' -R -D .
 
-dist: clean start
+dependencies:
+	@:
+
+build: clean start
 	@$(exec_on_docker) python3 -m build
-	ls -l dist
+	@$(exec_on_docker) twine check dist/*
+	@ls -l dist
 
 install: clean start
 	@$(exec_on_docker) pip3 install .
-
-console: start
-	@$(exec_on_docker) bash
-
-virtualenv: start
-	@python3 -m venv --clear ./virtualenv
-	@./virtualenv/bin/python3 -m pip install --upgrade pip
-	@./virtualenv/bin/python3 -m pip install --upgrade setuptools
-	@./virtualenv/bin/python3 -m pip install --upgrade wheel
-	@./virtualenv/bin/python3 -m pip install -r requirements.txt -r requirements-dev.txt
-
-# >>> rosey-maintainer:ops-docker BEGIN
-# Managed by rosey-maintainer-tools 0.1.0. Do not edit directly.
-
-PROJECT_NAME ?= spices
-all_ps_hashes = $(shell docker ps -q)
 
 image:
 	@docker compose -p $(PROJECT_NAME) -f docker-compose.yml build \
@@ -146,10 +146,17 @@ cataplum:
 	@docker compose -p $(PROJECT_NAME) -f docker-compose.yml down \
 		--rmi all --remove-orphans --volumes
 	@docker system prune -a -f --volumes
-# <<< rosey-maintainer:ops-docker END
 
-# >>> rosey-maintainer:ops-release BEGIN
-# Managed by rosey-maintainer-tools 0.1.0. Do not edit directly.
+console: start
+	@$(exec_on_docker) bash
+
+virtualenv:
+	@python3 -m venv --clear --copies ./virtualenv
+	@./virtualenv/bin/python3 -m pip install --upgrade pip
+	@./virtualenv/bin/python3 -m pip install --upgrade setuptools
+	@./virtualenv/bin/python3 -m pip install --upgrade wheel
+	@./virtualenv/bin/python3 -m pip install -r requirements-dev.txt
+	@./virtualenv/bin/python3 -m pip install -e .
 
 release:
 	@./scripts/release.sh $${VERSION_TYPE}
@@ -163,8 +170,16 @@ release-minor:
 release-major:
 	@./scripts/release.sh major $${APP_NAME}
 
-hotfix:
-	@./scripts/hotfix.sh $${APP_NAME}
-# <<< rosey-maintainer:ops-release END
+release-preflight:
+	@make image
+	@make dependencies
+	@make build
+	@make format
+	@make lint
+	@make test
 
-.PHONY: help clean clean-build clean-pyc clean-test clean-docs lint test test-all coverage docs servedocs dist install console virtualenv image start stop down destroy cataplum release release-patch release-minor release-major hotfix
+undo-release:
+	@: "$${VERSION:?Set VERSION=x.y.z before running make undo-release}"
+	@VERSION=$${VERSION} ./scripts/rollback.sh release
+
+.PHONY: help clean clean-build clean-pyc clean-test clean-docs lint format lint-and-format test test-all coverage docs servedocs build dependencies install image start stop down destroy cataplum console virtualenv release release-patch release-minor release-major release-preflight undo-release

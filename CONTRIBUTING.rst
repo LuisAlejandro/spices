@@ -42,17 +42,23 @@ Spices could always use more documentation, whether as part of the
 official Spices docs, in docstrings, or even on the web in blog posts,
 articles, and such.
 
-Submit Feedback
-~~~~~~~~~~~~~~~
+Suggest Features
+~~~~~~~~~~~~~~~~
 
-The best way to send feedback is to file an issue at https://github.com/LuisAlejandro/spices/issues.
+The best way to suggest a feature is to file an issue at
+https://github.com/LuisAlejandro/spices/issues.
 
 If you are proposing a feature:
 
-* Explain in detail how it would work.
+* Explain the problem you are trying to solve.
+* Describe the behavior you want and any alternatives you considered.
 * Keep the scope as narrow as possible, to make it easier to implement.
-* Remember that this is a volunteer-driven project, and that contributions
-  are welcome :)
+
+Submit Feedback
+~~~~~~~~~~~~~~~
+
+The best way to send other feedback is to file an issue at
+https://github.com/LuisAlejandro/spices/issues.
 
 Local Development
 -----------------
@@ -72,17 +78,36 @@ Ready to contribute? Here's how to set up ``spices`` for local development.
 
 4. Start the Docker development environment::
 
+    $ make image
     $ make console
 
    Use ``make console`` for an interactive shell inside the project container.
 
+   Without Docker, run ``make virtualenv`` (installs dev tools and ``pip install -e .``),
+   then ``./virtualenv/bin/tox -e lint`` and ``./virtualenv/bin/tox -e coverage``.
+
+   After changing ``requirements-dev.txt`` or the ``Dockerfile``, rebuild the dev
+   image with ``make image``. Inside the container, run ``pip install -e .`` before
+   using the ``spices`` CLI when the image was built with dev deps only.
+
 Quality Checks
 --------------
 
+The lint stack is **Ruff** (format + lint), **pydocstyle**, **bandit**, and
+**Pyright**, configured in ``pyproject.toml`` and run via tox. ``make test``
+runs the **coverage** tox env (not the full multi-Python matrix).
+
 Before opening a pull request, run::
 
+    $ make format
     $ make lint
     $ make test
+
+Or on the host after ``make virtualenv``::
+
+    $ ./virtualenv/bin/tox -e format
+    $ ./virtualenv/bin/tox -e lint
+    $ ./virtualenv/bin/tox -e coverage
 
 To exercise all supported Python versions via tox::
 

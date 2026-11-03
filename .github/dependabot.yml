@@ -3,25 +3,26 @@ updates:
 - package-ecosystem: pip
   directory: "/"
   schedule:
-    interval: weekly
-    day: wednesday
+    interval: monthly
+    day: tuesday
     time: "01:00"
-  open-pull-requests-limit: 99
+  cooldown:
+    default-days: 14
+
+- package-ecosystem: pip
+  directory: "/docs"
+  schedule:
+    interval: monthly
+    day: tuesday
+    time: "01:00"
+  cooldown:
+    default-days: 14
+
 - package-ecosystem: github-actions
   directory: "/"
   schedule:
-    interval: weekly
-    day: wednesday
+    interval: monthly
+    day: tuesday
     time: "01:00"
-  open-pull-requests-limit: 99
-- package-ecosystem: docker
-  directory: "/"
-  schedule:
-    interval: weekly
-    day: wednesday
-    time: "01:00"
-  open-pull-requests-limit: 99
-  ignore:
-  - dependency-name: dockershelf/python
-    versions:
-    - "> 3.10"
+  cooldown:
+    default-days: 14
