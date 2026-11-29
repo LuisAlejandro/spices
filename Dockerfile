@@ -6,7 +6,7 @@ ARG GID=1000
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-        sudo git make libyaml-dev libatomic1 jq libxml2-dev libxslt-dev && \
+        sudo git make gcc python3-dev pkg-config libyaml-dev libatomic1 jq libxml2-dev libxslt-dev && \
     rm -rf /var/lib/apt/lists/*
 
 ADD requirements-dev.txt /root/
