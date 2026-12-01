@@ -12,6 +12,6 @@ pydocstyle==6.3.0
 setuptools==84.1.0
 tox==4.63.0
 twine==7.0.0
-virtualenv==21.14.13
+virtualenv==21.15.6
 watchdog==6.0.0
 wheel==0.48.0
