@@ -13,5 +13,5 @@ setuptools==84.1.0
 tox==4.63.0
 twine==7.0.0
 virtualenv==21.15.6
-watchdog==6.0.0
+watchdog==7.1.1
 wheel==0.48.0
