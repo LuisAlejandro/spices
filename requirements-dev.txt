@@ -10,7 +10,7 @@ mako==1.4.2
 pip==26.3
 pydocstyle==6.3.0
 setuptools==84.1.0
-tox==4.63.0
+tox==4.70.0
 twine==7.0.0
 virtualenv==21.15.6
 watchdog==6.0.0
